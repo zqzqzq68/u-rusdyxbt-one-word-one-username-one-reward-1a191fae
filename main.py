@@ -20,6 +20,27 @@ OUTPUT_PATH = "/output/entry.txt"
 MAX_CHARS = 30
 
 
+def verify_entry() -> str:
+    """Read the entry back and check it against the gate.
+
+    The gate needs UTF-8 text of 1 to 30 characters, not only white
+    space, and the judge needs a single word. Reading the file back
+    proves the bytes on disk are the handle, not just what was handed
+    to the writer.
+    """
+    with open(OUTPUT_PATH, "r", encoding="utf-8", newline="") as f:
+        text = f.read()
+    if not text or text != text.strip() or len(text) > MAX_CHARS:
+        print(f"error: entry on disk fails the gate: {text!r}",
+              file=sys.stderr)
+        raise SystemExit(1)
+    if any(ch.isspace() for ch in text):
+        print(f"error: entry on disk is not a single word: {text!r}",
+              file=sys.stderr)
+        raise SystemExit(1)
+    return text
+
+
 def main() -> int:
     handle = HANDLE.strip()
     if not handle:
@@ -34,7 +55,9 @@ def main() -> int:
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(handle)
-    print(f"wrote {OUTPUT_PATH}: {handle!r} ({len(handle)} characters)")
+    verified = verify_entry()
+    print(f"wrote {OUTPUT_PATH}: {verified!r} "
+          f"({len(verified)} characters, verified on disk)")
     return 0
 
 
